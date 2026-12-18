@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Закрытый показ — демо</title>
+<meta name="claude:search" content="Демо-страница закрытого онлайн-показа фильма для сотрудников. Зритель входит по рабочей почте разрешённого домена, видит обратный отсчёт, фильм запускается у всех одновременно без перемотки, после показа открывается запись с перемоткой. Тёмный кинотеатральный стиль с кадром фильма на весь экран, премьера, онлайн-кинозал.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2307121f'/%3E%3Cpath d='M13 10l9 6-9 6z' fill='%23deb798'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Onest:wght@400;500;600&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #07121f;
+    --ink: #f3efe8;
+    --soft: #b9c2cc;
+    --sand: #deb798;
+    --error: #ff9b8a;
+    --ok: #8fd6b4;
+    --display: "Oswald", "Arial Narrow", sans-serif;
+    --body: "Onest", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 16px/1.55 var(--body);
+    overflow-x: clip;
+  }
+
+  /* Кадр фильма на весь экран */
+  .stage {
+    position: relative;
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    isolation: isolate;
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: var(--ground) url("poster.jpg") center / cover no-repeat;
+    transition: opacity .6s;
+  }
+  .backdrop video { width: 100%; height: 100%; object-fit: cover; opacity: .85; }
+  .backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(7 18 31 / .55) 0%, rgb(7 18 31 / .15) 35%, rgb(7 18 31 / .65) 75%, var(--ground) 100%);
+  }
+  .stage.is-show .backdrop { opacity: .25; }
+
+  header, footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem 1.5rem;
+    padding: 20px clamp(16px, 4vw, 48px);
+  }
+  .logo { display: flex; align-items: center; gap: .6rem; font-weight: 600; }
+  .logo svg { width: 34px; height: 34px; }
+  .demo { font-size: .85rem; color: var(--soft); }
+
+  main {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+    padding: 24px clamp(16px, 4vw, 48px) 48px;
+  }
+  .kicker { color: var(--sand); font-weight: 500; margin: 0 0 .5rem; }
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: clamp(52px, 10vw, 112px);
+    line-height: 1.02;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .meta { color: var(--soft); margin: .75rem 0 2rem; }
+
+  [hidden] { display: none !important; }
+  .panel { width: min(100%, 560px); }
+
+  /* Вход: поле и кнопка в одну строку */
+  form { display: grid; gap: .5rem; text-align: start; }
+  label { font-weight: 600; }
+  .hint { color: var(--soft); font-size: .9rem; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .row input { flex: 1 1 240px; }
+  input[type="email"] {
+    font: inherit;
+    font-size: 17px;
+    color: var(--ink);
+    background: rgb(7 18 31 / .7);
+    border: 1px solid rgb(243 239 232 / .35);
+    border-radius: 6px;
+    padding: 14px 16px;
+    min-height: 52px;
+    backdrop-filter: blur(6px);
+  }
+  input::placeholder { color: rgb(243 239 232 / .45); }
+  input:focus-visible { outline: 2px solid var(--sand); outline-offset: 2px; }
+  input:is(:user-invalid, .user-invalid-fallback) { border-color: var(--error); }
+  input:is(:user-valid, .user-valid-fallback) { border-color: var(--ok); }
+  .error-msg { display: none; color: var(--error); font-size: .9rem; }
+  .row:has(input:is(:user-invalid, .user-invalid-fallback)) + .error-msg { display: block; }
+
+  button {
+    font: inherit;
+    font-weight: 600;
+    min-height: 52px;
+    padding: 0 22px;
+    border-radius: 6px;
+    border: 0;
+    cursor: pointer;
+    background: var(--ink);
+    color: var(--ground);
+  }
+  button:hover { background: #fff; }
+  button:focus-visible { outline: 2px solid var(--sand); outline-offset: 3px; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid rgb(243 239 232 / .35); }
+  button.ghost:hover { border-color: var(--ink); }
+
+  .letter {
+    text-align: start;
+    background: rgb(7 18 31 / .75);
+    border: 1px solid rgb(243 239 232 / .2);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin: 0 0 1rem;
+    backdrop-filter: blur(6px);
+  }
+  .sent-title { font-family: var(--display); font-weight: 500; font-size: 28px; margin: 0 0 .75rem; outline: none; }
+  .letter small { color: var(--soft); display: block; margin-bottom: .25rem; }
+
+  /* Отсчёт */
+  .clock { display: flex; justify-content: center; gap: clamp(12px, 3vw, 28px); margin-bottom: 1rem; }
+  .unit { display: grid; gap: .25rem; }
+  .unit b {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(64px, 14vw, 148px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--sand);
+  }
+  .unit span { color: var(--soft); font-size: .9rem; }
+
+  /* Показ */
+  .player-wrap { width: min(100%, 1120px); }
+  .player { border-radius: 8px; overflow: hidden; background: #000; box-shadow: 0 30px 80px rgb(0 0 0 / .55); }
+  .player video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 14px; text-align: start; }
+  .live { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; }
+  .live::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #ff5a4e; }
+  @media (prefers-reduced-motion: no-preference) {
+    .live::before { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .3; } }
+  }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .note { color: var(--soft); font-size: .9rem; margin: .5rem 0 0; text-align: start; }
+
+  footer { color: var(--soft); font-size: .85rem; }
+  footer a { color: inherit; }
+
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important;
+    width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important;
+    border: 0 !important; white-space: nowrap !important;
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="backdrop" aria-hidden="true">
+    <video id="backdrop" muted loop playsinline autoplay preload="metadata" poster="poster.jpg">
+      <source src="bg.mp4" type="video/mp4">
+      <source src="bg.webm" type="video/webm">
+    </video>
+  </div>
+
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="none" stroke="#deb798" stroke-width="1.5"/><path d="M14 11l9 6-9 6z" fill="#deb798"/></svg>
+      <span>Ваш логотип</span>
+    </div>
+    <span class="demo">Демо-проект</span>
+  </header>
+
+  <main>
+    <div id="title-block">
+      <p class="kicker">Закрытый показ для сотрудников</p>
+      <h1>Северный свет</h1>
+      <p class="meta">Премьера онлайн · 1 ч 30 мин · вход по рабочей почте</p>
+    </div>
+
+    <!-- 1. Вход по рабочей почте -->
+    <section id="step-login" class="panel" aria-label="Вход">
+      <form id="login-form" novalidate>
+        <label for="email">Рабочая почта</label>
+        <span id="email-hint" class="hint">Для демо подойдёт любой адрес на @example.com</span>
+        <div class="row">
+          <input type="email" id="email" name="email" required autocomplete="email"
+                 aria-describedby="email-hint" data-error="email-error" placeholder="ivan@example.com">
+          <button type="submit">Получить ссылку</button>
+        </div>
+        <div id="email-error" class="error-msg">
+          <span role="img" aria-label="Ошибка">✕</span> <span id="email-error-text">Введите рабочую почту в формате ivan@example.com.</span>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. Письмо отправлено -->
+    <section id="step-sent" class="panel" hidden aria-labelledby="sent-title">
+      <h2 id="sent-title" class="sent-title" tabindex="-1">Ссылка отправлена</h2>
+      <div class="letter">
+        <small>Письмо отправлено на <b id="sent-to"></b> (в демо не уходит)</small>
+        Тема: ваш вход на закрытый показ «Северный свет». Ссылка действует 24 часа и работает на одном устройстве.
+      </div>
+      <button id="open-link" type="button">Открыть ссылку из письма</button>
+    </section>
+
+    <!-- 3. Обратный отсчёт -->
+    <section id="step-wait" hidden aria-labelledby="wait-title">
+      <h2 id="wait-title" class="visually-hidden">До начала показа</h2>
+      <div class="clock" role="timer" aria-live="off">
+        <div class="unit" id="u-h" hidden><b id="c-h">00</b><span>часов</span></div>
+        <div class="unit"><b id="c-m">00</b><span>минут</span></div>
+        <div class="unit"><b id="c-s">00</b><span>секунд</span></div>
+      </div>
+      <p class="meta" style="margin-bottom:0">Начало в <time id="start-time"></time>. Фильм запустится сам, у всех зрителей одновременно.</p>
+    </section>
+
+    <!-- 4–5. Показ и запись -->
+    <section id="step-show" class="player-wrap" hidden aria-labelledby="show-title">
+      <h2 id="show-title" class="visually-hidden">Показ</h2>
+      <div class="player">
+        <video id="film" playsinline preload="auto" poster="poster.jpg">
+          <source src="film.mp4" type="video/mp4">
+          <source src="film.webm" type="video/webm">
+        </video>
+      </div>
+      <div class="bar">
+        <span id="status" class="live">В эфире</span>
+        <div class="actions">
+          <button id="sound" class="ghost" type="button">Включить звук</button>
+          <button id="fullscreen" class="ghost" type="button">На весь экран</button>
+        </div>
+      </div>
+      <p id="show-note" class="note">Во время показа перемотка выключена: все смотрят с одного места.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>Демо: вход по корпоративной почте, отсчёт, одновременный старт, запись после показа.</span>
+    <a id="reset" href="?reset">Начать демо заново</a>
+  </footer>
+</div>
+
+<div id="announcer" class="visually-hidden" aria-live="polite"></div>
+
+<script type="module">
+  // Настройки показа. В рабочей версии приходят с сервера.
+  const ALLOWED_DOMAINS = ['example.com'];
+  const RECORD_DAYS = 60;                       // запись доступна 2 месяца
+  const DEMO_DELAY_SECONDS = 20;                // в демо показ начинается через 20 с после входа
+  const KEY = 'screening-demo';
+
+  // Temporal нужен только для отсчёта; форма работает сразу, без ожидания полифила.
+  const ensureTemporal = async () => {
+    if (typeof Temporal === 'undefined') {
+      const mod = await import('https://cdn.jsdelivr.net/npm/temporal-polyfill@1.0.9/+esm');
+      globalThis.Temporal = mod.Temporal;
+    }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const steps = ['step-login', 'step-sent', 'step-wait', 'step-show'];
+  const show = (id) => {
+    steps.forEach((s) => { $(s).hidden = s !== id; });
+    $('title-block').hidden = id === 'step-show';
+    $('stage').classList.toggle('is-show', id === 'step-show');
+    if (id === 'step-show') $('backdrop').pause();
+  };
+
+  const params = new URLSearchParams(location.search);
+  // Хранилище браузера может быть недоступно: тогда демо просто не помнит шаг.
+  let memory = null;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return memory; } };
+  const save = (state) => { memory = state; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  if (params.has('reset')) {
+    try { localStorage.removeItem(KEY); } catch {}
+    try { history.replaceState(null, '', location.pathname); } catch {}
+  }
+
+  // --- 1. Проверка почты: формат и разрешённый домен ---
+  const form = $('login-form');
+  const email = $('email');
+  const errorText = $('email-error-text');
+  const announcer = $('announcer');
+
+  const domainOf = (value) => value.trim().toLowerCase().split('@').pop();
+  const validateEmail = () => {
+    email.setCustomValidity('');
+    if (email.validity.valueMissing || email.validity.typeMismatch) {
+      errorText.textContent = 'Введите рабочую почту в формате ivan@example.com.';
+      return;
+    }
+    if (!ALLOWED_DOMAINS.includes(domainOf(email.value))) {
+      const msg = `Вход только с рабочей почты: ${ALLOWED_DOMAINS.map((d) => '@' + d).join(' или ')}.`;
+      errorText.textContent = msg;
+      email.setCustomValidity(msg);
+    }
+  };
+
+  const linkError = (shown) => {
+    const ids = (email.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== 'email-error');
+    if (shown) ids.push('email-error');
+    email.setAttribute('aria-describedby', ids.join(' '));
+    email.setAttribute('aria-invalid', shown ? 'true' : 'false');
+  };
+  const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+  const isShownInvalid = () => supportsUserInvalid ? email.matches(':user-invalid') : email.classList.contains('user-invalid-fallback');
+  let touched = false;
+  const sync = (announce) => {
+    validateEmail();
+    if (!supportsUserInvalid && touched) {
+      email.classList.toggle('user-invalid-fallback', !email.validity.valid);
+      email.classList.toggle('user-valid-fallback', email.validity.valid);
+    }
+    const invalid = isShownInvalid();
+    linkError(invalid);
+    if (invalid && announce) {
+      announcer.textContent = '';
+      setTimeout(() => { announcer.textContent = 'Ошибка: ' + errorText.textContent; }, 400);
+    }
+  };
+  email.setAttribute('aria-invalid', 'false');
+  email.addEventListener('input', () => sync(false));
+  email.addEventListener('blur', () => { touched = email.value !== ''; sync(true); });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    touched = true;
+    validateEmail();
+    if (!form.checkValidity()) {
+      sync(false);
+      email.focus();
+      return;
+    }
+    $('sent-to').textContent = email.value.trim();
+    save({ email: email.value.trim(), stage: 'sent' });
+    show('step-sent');
+    $('sent-title').focus();
+  });
+
+  // --- 2. «Ссылка из письма» ---
+  $('open-link').addEventListener('click', async () => {
+    await ensureTemporal();
+    const start = Temporal.Now.instant().add({ seconds: DEMO_DELAY_SECONDS });
+    save({ ...load(), stage: 'in', start: start.toString() });
+    enter(true);
+  });
+
+  // --- 3–5. Отсчёт, синхронный показ, запись ---
+  const video = $('film');
+  const pad = (n) => String(n).padStart(2, '0');
+  let timer, tz;
+
+  async function enter(userGesture = false) {
+    await ensureTemporal();
+    tz = Temporal.Now.timeZoneId();
+    const state = load();
+    const start = Temporal.Instant.from(state.start);
+    const startLocal = start.toZonedDateTimeISO(tz);
+    $('start-time').dateTime = start.toString();
+    $('start-time').textContent = startLocal.toLocaleString('ru', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    const tick = () => {
+      const left = Temporal.Now.instant().until(start, { largestUnit: 'hour', smallestUnit: 'second', roundingMode: 'ceil' });
+      if (left.sign > 0) {
+        show('step-wait');
+        $('u-h').hidden = left.hours === 0;
+        $('c-h').textContent = pad(left.hours);
+        $('c-m').textContent = pad(left.minutes);
+        $('c-s').textContent = pad(left.seconds);
+        return;
+      }
+      clearInterval(timer);
+      startShow(start, userGesture);
+    };
+    tick();
+    timer = setInterval(tick, 250);
+  }
+
+  function elapsedSeconds(start) {
+    return Temporal.Now.instant().since(start).total('seconds');
+  }
+
+  async function startShow(start, userGesture) {
+    show('step-show');
+    if (video.readyState < 1) await new Promise((r) => video.addEventListener('loadedmetadata', r, { once: true }));
+    const elapsed = elapsedSeconds(start);
+    if (elapsed >= video.duration) return openRecording(start);
+
+    video.currentTime = elapsed;
+    video.muted = !userGesture;
+    try { await video.play(); }
+    catch { video.muted = true; await video.play(); }
+    $('sound').textContent = video.muted ? 'Включить звук' : 'Выключить звук';
+
+    // Во время показа держим всех на «живой» позиции.
+    // Проверяем после завершения перемотки и раз в секунду, чтобы не зациклиться на seeking.
+    let correcting = false;
+    const keepLive = () => {
+      if (correcting) { correcting = false; return; }
+      const live = elapsedSeconds(start);
+      if (live >= video.duration) return;
+      if (Math.abs(video.currentTime - live) > 2) { correcting = true; video.currentTime = live; }
+      if (video.paused) video.play().catch(() => {});
+    };
+    video.addEventListener('seeked', keepLive);
+    video.addEventListener('pause', keepLive);
+    const drift = setInterval(() => { if (!video.isConnected) clearInterval(drift); else keepLive(); }, 1000);
+    video.addEventListener('ended', () => openRecording(start), { once: true });
+  }
+
+  function openRecording(start) {
+    const until = start.toZonedDateTimeISO(tz).add({ days: RECORD_DAYS });
+    show('step-show');
+    $('status').className = 'note';
+    $('status').style.margin = '0';
+    $('status').textContent = 'Показ завершён. Запись доступна до ' +
+      until.toLocaleString('ru', { day: 'numeric', month: 'long' }) + '.';
+    $('show-note').textContent = 'В записи можно перематывать и ставить на паузу.';
+    $('sound').hidden = true;
+    // Обработчики показа остаются на старом элементе: ставим чистую копию с перемоткой.
+    const fresh = video.cloneNode(true);
+    fresh.controls = true;
+    video.replaceWith(fresh);
+  }
+
+  $('sound').addEventListener('click', () => {
+    const v = document.querySelector('.player video');
+    v.muted = !v.muted;
+    $('sound').textContent = v.muted ? 'Включить звук' : 'Выключить звук';
+  });
+  $('fullscreen').addEventListener('click', () => {
+    document.querySelector('.player').requestFullscreen?.().catch(() => {});
+  });
+
+  // Фон не нужен тем, кто просит меньше движения.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('backdrop').pause();
+
+  // Повторный заход: восстанавливаем шаг.
+  const state = load();
+  if (state?.stage === 'sent') { $('sent-to').textContent = state.email; show('step-sent'); }
+  else if (state?.stage === 'in' && state.start) enter(false);
+  else show('step-login');
+</script>
+</body>
+</html>
